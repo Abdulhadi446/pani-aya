@@ -295,10 +295,10 @@ export function MapExplorer({
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted">
                         <Link
                           href={`/areas/${r.area_slug}`}
-                          className="min-w-0 font-bold text-ink underline-offset-4 hover:text-teal hover:underline"
+                          className="inline-flex min-w-0 items-baseline gap-1.5 font-bold text-ink underline-offset-4 hover:text-teal hover:underline"
                         >
                           <span className="truncate">{name}</span>
-                          <span className="ms-1 font-normal text-muted" dir={lang === "ur" ? "ltr" : "rtl"}>
+                          <span className="font-normal text-muted" dir={lang === "ur" ? "ltr" : "rtl"}>
                             {altName}
                           </span>
                         </Link>

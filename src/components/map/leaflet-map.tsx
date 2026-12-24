@@ -7,7 +7,7 @@ import { useDict } from "@/components/dictionary-provider";
 import { SEASONAL_HOTSPOTS } from "@/lib/areas";
 import { fmt } from "@/lib/dictionary";
 import { shortAgo } from "@/lib/dates";
-import { publicStatus, type AreaSummary, type PublicReport, type PublicStatus, type ReportType } from "@/lib/types";
+import { publicStatus, type AreaSummary, type PublicReport, type PublicStatus, type ReportType, type UrgencyLevel } from "@/lib/types";
 
 export type LeafletMapProps = {
   areas: AreaSummary[];
@@ -38,6 +38,13 @@ const STATUS_BADGE: Record<PublicStatus, { bg: string; fg: string; border: strin
   new: { bg: "#e8f1f4", fg: "#0b5563", border: "rgba(11,85,99,.28)" },
   in_progress: { bg: "#fcefd6", fg: "#9a4f05", border: "rgba(185,106,8,.3)" },
   fixed: { bg: "#e4f3ea", fg: "#1c7449", border: "rgba(28,116,73,.3)" },
+};
+
+const URGENCY_STYLE: Record<UrgencyLevel, { bg: string; fg: string; border: string }> = {
+  low: { bg: "#f6f2e8", fg: "#4f616a", border: "#dcd4c4" },
+  medium: { bg: "#fcefd6", fg: "#9a4f05", border: "rgba(185,106,8,.3)" },
+  high: { bg: "#f6e7dc", fg: "#8f4318", border: "rgba(143,67,24,.32)" },
+  critical: { bg: "#fbe4e4", fg: "#a62424", border: "rgba(166,36,36,.32)" },
 };
 
 function escapeHtml(s: string): string {
@@ -170,7 +177,10 @@ export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce
         const confirmationsLine =
           r.confirmations > 0 ? fmt(dict.map.popupConfirmations, { n: r.confirmations }) : "";
         const urgencyLine = r.ai_urgency
-          ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:#f6f2e8;color:#0e2430;border:1px solid #dcd4c4">${escapeHtml(dict.urgency.label)}: ${escapeHtml(dict.urgency[r.ai_urgency])}</div>`
+          ? (() => {
+              const u = URGENCY_STYLE[r.ai_urgency];
+              return `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:${u.bg};color:${u.fg};border:1px solid ${u.border}">${escapeHtml(dict.urgency.label)}: ${escapeHtml(dict.urgency[r.ai_urgency])}</div>`;
+            })()
           : "";
         const popup = `
           <div style="min-width:200px">
