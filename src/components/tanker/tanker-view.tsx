@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Clock, Info, Loader2, MapPin, Truck, Users, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Info, Loader2, LocateFixed, MapPin, Truck, Users, XCircle } from "lucide-react";
 import { DemoBadge } from "@/components/badges";
 import { useDict } from "@/components/dictionary-provider";
 import { useDeviceId } from "@/lib/client/device";
@@ -34,6 +34,42 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [formRequested, setFormRequested] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locatedLabel, setLocatedLabel] = useState<string | null>(null);
+
+  async function detectLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setError(dict.report.locationDenied);
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const res = await fetch(`/api/areas/resolve?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { cache: "no-store" });
+          const json = (await res.json().catch(() => null)) as { area?: { slug: string; name_en: string; name_ur: string } } | null;
+          if (json?.area?.slug) {
+            setAreaSlug(json.area.slug);
+            setLocatedLabel(lang === "ur" ? json.area.name_ur : json.area.name_en);
+          } else {
+            setError(dict.report.locationError);
+          }
+        } catch {
+          setError(dict.report.locationError);
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+        setError(dict.report.locationDenied);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+    );
+  }
 
   useEffect(() => {
     if (!deviceId) return;
@@ -145,21 +181,26 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{dict.tanker.title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">{dict.tanker.subtitle}</p>
+      <div className="border-b border-line pb-5">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{dict.tanker.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">{dict.tanker.subtitle}</p>
+        </div>
       </div>
 
       <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         {/* Request / status column */}
         <div className="space-y-5">
           {activeMine && mine && mineArea ? (
-            <section className="rounded-3xl border border-amber/35 bg-card p-5 shadow-[0_1px_0_rgba(14,36,48,0.04)] sm:p-6">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-amber/30 bg-amber-soft px-3 py-1 text-xs font-bold text-amber-strong">
-                <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                {dict.tanker.yourRequestHeading}
-              </p>
-              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink">
+            <section className="overflow-hidden rounded-xl border border-navy bg-card">
+              <div className="flex items-center justify-between bg-navy px-5 py-3 text-white">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                  <Truck className="h-3.5 w-3.5 text-amber-soft" aria-hidden="true" />
+                  {dict.tanker.yourRequestHeading}
+                </span>
+              </div>
+              <div className="p-5 sm:p-6">
+              <h2 className="text-xl font-bold tracking-tight text-ink">
                 {activeMine.status === "dispatched"
                   ? dict.tanker.positionDispatched
                   : activeMine.position === 1
@@ -167,20 +208,20 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
                     : dict.tanker.positionLabel}
               </h2>
               {activeMine.status === "queued" && typeof activeMine.position === "number" ? (
-                <p className="mt-2 text-5xl font-extrabold leading-none tracking-tight text-teal">
+                <p className="mt-2 text-5xl font-bold leading-none tabular-nums tracking-tight text-teal">
                   {fmt(dict.tanker.positionValue, { n: activeMine.position })}
                 </p>
               ) : null}
               <p className="mt-3 text-sm leading-relaxed text-muted">
                 {activeMine.status === "dispatched" ? dict.tanker.dispatchedNote : dict.tanker.activeBody}
               </p>
-              <div className="mt-4 rounded-2xl border border-line bg-paper/50 p-3.5 text-sm">
-                <p className="font-extrabold text-ink">{areaLabel(mineArea)}</p>
+              <div className="mt-4 rounded-md border border-line bg-paper p-3.5 text-sm">
+                <p className="font-bold text-ink">{areaLabel(mineArea)}</p>
                 <p className="mt-0.5 text-xs text-muted" dir={lang === "ur" ? "ltr" : "rtl"}>
                   {altLabel(mineArea)}
                 </p>
                 {activeMine.note ? (
-                  <p className="mt-2 whitespace-pre-line break-words text-sm text-ink/80" dir="auto">
+                  <p className="mt-2 whitespace-pre-line break-words text-sm text-ink/85" dir="auto">
                     {activeMine.note}
                   </p>
                 ) : null}
@@ -195,11 +236,12 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
                 type="button"
                 onClick={() => void cancelRequest(activeMine)}
                 disabled={cancelling}
-                className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 text-sm font-bold text-danger transition hover:border-danger disabled:opacity-60"
+                className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-danger/35 bg-danger-soft px-4 text-sm font-bold text-danger transition-colors hover:border-danger disabled:opacity-60"
               >
                 {cancelling ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <XCircle className="h-4 w-4" aria-hidden="true" />}
                 {cancelling ? dict.tanker.cancelling : dict.tanker.cancel}
               </button>
+              </div>
             </section>
           ) : null}
 
@@ -231,29 +273,30 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
           ) : null}
 
           {showForm ? (
-            <section className="rounded-3xl border border-line bg-card p-5 shadow-[0_1px_0_rgba(14,36,48,0.04)] sm:p-6">
-              <h2 className="text-xl font-extrabold tracking-tight text-ink">{dict.tanker.requestHeading}</h2>
+            <section className="rounded-xl border border-line-strong bg-card p-5 sm:p-6">
+              <h2 className="text-xl font-bold tracking-tight text-ink">{dict.tanker.requestHeading}</h2>
               <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">
                 <div>
-                  <label htmlFor="tanker-area" className="block text-sm font-bold text-ink">
-                    {dict.tanker.areaLabel}
-                  </label>
-                  <select
-                    id="tanker-area"
-                    value={areaSlug}
-                    onChange={(e) => {
-                      setAreaSlug(e.target.value);
-                      setError(null);
-                    }}
-                    className="field mt-1.5"
-                  >
-                    <option value="">{dict.tanker.areaPlaceholder}</option>
-                    {areas.map((a) => (
-                      <option key={a.slug} value={a.slug}>
-                        {a.name_en} — {a.name_ur}
-                      </option>
-                    ))}
-                  </select>
+                  <p className="block text-sm font-bold text-ink">{dict.tanker.areaLabel}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void detectLocation()}
+                      disabled={locating}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-md border border-teal/40 bg-teal-soft px-4 text-sm font-bold text-teal transition-colors hover:border-teal disabled:opacity-60"
+                    >
+                      {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4" aria-hidden="true" />}
+                      {locating ? dict.report.locating : dict.report.useLocation}
+                    </button>
+                    {areaSlug ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-soft px-3 py-1.5 text-sm font-bold text-teal">
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                        {locatedLabel || areas.find((a) => a.slug === areaSlug)?.name_en || areaSlug}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted">{dict.report.useLocationHint ?? "Use your location to detect your area."}</span>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="tanker-note" className="block text-sm font-bold text-ink">
@@ -281,7 +324,7 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal px-5 text-sm font-bold text-white transition hover:bg-teal-dark disabled:opacity-60"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-teal px-5 text-sm font-bold text-white transition-colors hover:bg-teal-dark disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -300,8 +343,8 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
             </section>
           ) : null}
 
-          <section className="rounded-3xl border border-line bg-paper/50 p-5">
-            <h2 className="text-base font-extrabold text-ink">{dict.tanker.howHeading}</h2>
+          <section className="rounded-xl border border-line bg-paper p-5">
+            <h2 className="text-base font-bold text-ink">{dict.tanker.howHeading}</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">{dict.tanker.howBody}</p>
             <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -312,10 +355,10 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
 
         {/* Queue column */}
         <div className="space-y-5">
-          <section className="rounded-3xl border border-line bg-card p-5 shadow-[0_1px_0_rgba(14,36,48,0.04)] sm:p-6">
+          <section className="rounded-xl border border-line-strong bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-extrabold tracking-tight text-ink">{dict.tanker.queueHeading}</h2>
+                <h2 className="text-xl font-bold tracking-tight text-ink">{dict.tanker.queueHeading}</h2>
                 <p className="mt-1 text-sm text-muted">{dict.tanker.queueSubheading}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -369,13 +412,13 @@ function TankerRow({ request, lang }: { request: PublicTankerRequest; lang: "en"
   const showPosition = request.status === "queued" && typeof request.position === "number";
   return (
     <li
-      className={`flex items-start gap-3 rounded-2xl border px-3.5 py-3 ${
-        request.is_mine ? "border-teal/40 bg-teal-soft/40" : "border-line bg-paper/40"
+      className={`flex items-start gap-3 rounded-lg border px-3.5 py-3 ${
+        request.is_mine ? "border-teal bg-teal-soft/50" : "border-line bg-paper"
       }`}
     >
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${
-          showPosition ? "bg-teal text-white" : style.icon
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums ${
+          showPosition ? "bg-navy text-white" : style.icon
         }`}
         aria-label={showPosition ? fmt(dict.tanker.positionLabel, {}) : dict.tanker.status[request.status]}
       >

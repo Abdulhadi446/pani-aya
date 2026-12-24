@@ -204,16 +204,6 @@ export function ReportForm({
     );
   }
 
-  function selectAreaManual(value: string) {
-    setAreaSlug(value);
-    if (geoAreaSlug && value !== geoAreaSlug) {
-      setGeoCoords(null);
-      setGeoAreaSlug(null);
-      setGeoMessage(null);
-      setGeoState("idle");
-      setPin(null);
-    }
-  }
 
   function removePhoto() {
     triageSeq.current += 1;
@@ -365,25 +355,25 @@ export function ReportForm({
         <div
           role="status"
           aria-live="polite"
-          className="overflow-hidden rounded-3xl border border-line bg-card shadow-[0_18px_50px_-30px_rgba(14,36,48,0.4)]"
+          className="civic-enter overflow-hidden rounded-xl border border-line-strong bg-card"
         >
-          <div className={`h-2 w-full ${duplicate ? "bg-flood" : "bg-green"}`} aria-hidden="true" />
+          <div className={`h-1.5 w-full ${duplicate ? "bg-flood" : "bg-green"}`} aria-hidden="true" />
           <div className="p-6 sm:p-8">
             <span
-              className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-md ${
                 duplicate ? "bg-flood-soft text-flood" : "bg-green-soft text-green"
               }`}
             >
               {duplicate ? <Info className="h-6 w-6" aria-hidden="true" /> : <CheckCircle2 className="h-6 w-6" aria-hidden="true" />}
             </span>
-            <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {duplicate ? dict.report.duplicateTitle : dict.report.successTitle}
             </h1>
             {duplicate ? (
               <p className="mt-2 text-sm leading-relaxed text-muted">{dict.report.duplicateBody}</p>
             ) : null}
 
-            <div className="mt-5 rounded-2xl border border-line bg-paper/60 p-4">
+            <div className="mt-5 rounded-lg border border-line bg-paper p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide text-muted">{dict.report.areaLabel}</p>
@@ -444,7 +434,7 @@ export function ReportForm({
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <Link
                 href={`/areas/${area.slug}`}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal px-5 text-sm font-bold text-white transition hover:bg-teal-dark"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-5 text-sm font-bold text-white transition-colors hover:bg-teal"
               >
                 {dict.report.openArea}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -452,7 +442,7 @@ export function ReportForm({
               <button
                 type="button"
                 onClick={() => shareArea(area)}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green/30 bg-green-soft px-5 text-sm font-bold text-green transition hover:border-green"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-green/40 bg-green-soft px-5 text-sm font-bold text-green transition-colors hover:border-green"
               >
                 <Share2 className="h-4 w-4" aria-hidden="true" />
                 {dict.report.shareWhatsApp}
@@ -460,7 +450,7 @@ export function ReportForm({
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-card px-5 text-sm font-bold text-ink transition hover:border-teal hover:text-teal"
+                className="inline-flex min-h-12 items-center justify-center rounded-md border border-line-strong bg-card px-5 text-sm font-bold text-ink transition-colors hover:border-navy hover:bg-navy-soft"
               >
                 {dict.report.reportAnother}
               </button>
@@ -474,17 +464,20 @@ export function ReportForm({
   /* -------------------------------- Form view ------------------------------- */
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{dict.report.title}</h1>
+      <div className="mb-6 border-b border-line pb-5">
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{dict.report.title}</h1>
         <p className="mt-2 text-sm text-muted sm:text-base">{dict.report.subtitle}</p>
       </div>
 
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         {/* Type */}
-        <fieldset className="rounded-3xl border border-line bg-card p-4 sm:p-5">
+        <fieldset className="rounded-xl border border-line-strong bg-card p-4 sm:p-6">
           <legend className="sr-only">{dict.report.typeLegend}</legend>
-          <p className="text-base font-extrabold text-ink">{dict.report.typeHeading}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <p className="flex items-center gap-2 text-base font-bold text-ink">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-navy text-xs font-bold tabular-nums text-white">01</span>
+            {dict.report.typeHeading}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {REPORT_TYPES.map((t) => {
               const meta = TYPE_CARD[t];
               const Icon = meta.icon;
@@ -495,21 +488,21 @@ export function ReportForm({
                   type="button"
                   aria-pressed={active}
                   onClick={() => pickType(t)}
-                  className={`relative flex min-h-[92px] flex-col items-start gap-2 rounded-2xl border p-3.5 text-start transition sm:flex-row sm:items-center sm:gap-3 ${
-                    active ? meta.selected : "border-line bg-paper/40 hover:border-teal/40 hover:bg-card"
+                  className={`relative flex min-h-[88px] flex-col items-start gap-2 rounded-lg border p-3.5 text-start transition-colors sm:flex-row sm:items-center sm:gap-3 ${
+                    active ? meta.selected : "border-line-strong bg-paper hover:border-navy hover:bg-card"
                   }`}
                 >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.iconBox}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${meta.iconBox}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-extrabold leading-snug text-ink sm:text-base">
+                    <span className="block text-sm font-bold leading-snug text-ink sm:text-base">
                       {dict.types[t]}
                     </span>
                     <span className="mt-0.5 block text-xs leading-snug text-muted">{dict.typeHints[t]}</span>
                   </span>
                   {active ? (
-                    <span className="absolute end-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white">
+                    <span className="absolute end-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-sm bg-navy text-white">
                       <Check className="h-3 w-3" aria-hidden="true" />
                     </span>
                   ) : null}
@@ -521,15 +514,18 @@ export function ReportForm({
         </fieldset>
 
         {/* Location */}
-        <fieldset className="rounded-3xl border border-line bg-card p-4 sm:p-5">
+        <fieldset className="rounded-xl border border-line-strong bg-card p-4 sm:p-6">
           <legend className="sr-only">{dict.report.locationHeading}</legend>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-base font-extrabold text-ink">{dict.report.locationHeading}</p>
+            <p className="flex items-center gap-2 text-base font-bold text-ink">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-navy text-xs font-bold tabular-nums text-white">02</span>
+              {dict.report.locationHeading}
+            </p>
             <button
               type="button"
               onClick={useMyLocation}
               disabled={geoState === "locating"}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-teal/30 bg-teal-soft px-4 text-sm font-bold text-teal transition hover:border-teal disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-teal/40 bg-teal-soft px-4 text-sm font-bold text-teal transition-colors hover:border-teal disabled:opacity-60"
             >
               {geoState === "locating" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -562,28 +558,16 @@ export function ReportForm({
           </div>
 
           <div className="mt-4">
-            <label htmlFor="area-select" className="block text-sm font-bold text-ink">
-              {dict.report.chooseArea}
-            </label>
-            <select
-              id="area-select"
-              value={areaSlug}
-              onChange={(e) => selectAreaManual(e.target.value)}
-              className="field mt-1.5"
-            >
-              <option value="">{dict.report.selectAreaPlaceholder}</option>
-              {areas.map((a) => (
-                <option key={a.slug} value={a.slug}>
-                  {a.name_en} — {a.name_ur}
-                </option>
-              ))}
-            </select>
             {selectedArea ? (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-teal-soft px-3 py-1 text-xs font-bold text-teal">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-teal-soft px-3 py-1.5 text-sm font-bold text-teal">
+                <MapPin className="h-4 w-4" aria-hidden="true" />
                 {dict.report.selectedArea}: {areaName(selectedArea, lang)}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-sm text-muted">
+                {dict.report.useLocationHint ?? "Use your location so we can pin the report accurately."}
+              </p>
+            )}
           </div>
 
           <div className="mt-4 border-t border-line/80 pt-3">
@@ -633,35 +617,14 @@ export function ReportForm({
           </div>
         </fieldset>
 
-        {/* Note + photo */}
-        <section className="space-y-5 rounded-3xl border border-line bg-card p-4 sm:p-5">
+        {/* Photo + optional note */}
+        <section className="space-y-5 rounded-xl border border-line-strong bg-card p-4 sm:p-6">
           <div>
-            <label htmlFor="report-note" className="block text-sm font-bold text-ink">
-              {dict.report.noteLabel}
-            </label>
-            <textarea
-              id="report-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={280}
-              rows={3}
-              placeholder={dict.report.notePlaceholder}
-              className="field mt-1.5 resize-y"
-            />
-            <div className="mt-1.5 flex items-start justify-between gap-3 text-xs text-muted">
-              <p className="flex items-start gap-1.5">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {dict.report.notePrivacy}
-              </p>
-              <span className="shrink-0 font-semibold tabular-nums" dir="ltr">
-                {fmt(dict.report.noteCounter, { n: note.length })}
-              </span>
-            </div>
-          </div>
-
-          <div className="border-t border-line/80 pt-4">
-            <p className="text-sm font-bold text-ink">{dict.report.photoLabel}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{dict.report.photoHelp}</p>
+            <p className="flex items-center gap-2 text-base font-bold text-ink">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-navy text-xs font-bold tabular-nums text-white">03</span>
+              {dict.report.photoLabel}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted">{dict.report.photoHelp}</p>
 
             <input
               ref={fileInputRef}
@@ -679,30 +642,30 @@ export function ReportForm({
             {!photo ? (
               <label
                 htmlFor="report-photo"
-                className="mt-3 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-teal/40 bg-teal-soft/50 px-4 text-sm font-bold text-teal transition hover:border-teal"
+                className="mt-3 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-dashed border-teal/50 bg-teal-soft px-4 text-sm font-bold text-teal transition-colors hover:border-teal"
               >
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                 {dict.report.photoChoose}
               </label>
             ) : (
-              <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-paper/50">
+              <div className="mt-3 overflow-hidden rounded-lg border border-line-strong bg-paper">
                 <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-start">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photo.previewUrl}
                     alt={dict.area.photoAlt}
-                    className="h-36 w-full rounded-xl object-cover sm:w-48"
+                    className="h-36 w-full rounded-md object-cover sm:w-48"
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     {triageState === "checking" ? (
-                      <p className="inline-flex items-center gap-2 rounded-full border border-teal/25 bg-teal-soft px-3 py-1.5 text-xs font-bold text-teal" role="status">
+                      <p className="inline-flex items-center gap-2 rounded-md border border-teal/25 bg-teal-soft px-3 py-1.5 text-xs font-bold text-teal" role="status">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         {dict.report.triageChecking}
                       </p>
                     ) : null}
 
                     {validSuggestion && !suggestionDismissed && triageState !== "checking" ? (
-                      <div className="rounded-2xl border border-teal/25 bg-teal-soft/60 p-3" role="status" aria-live="polite">
+                      <div className="rounded-lg border border-teal/30 bg-teal-soft/65 p-3" role="status" aria-live="polite">
                         <p className="flex items-start gap-2 text-sm font-bold text-teal">
                           <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                           <span>
@@ -713,12 +676,12 @@ export function ReportForm({
                           </span>
                         </p>
                         {validSuggestion.reason ? (
-                          <p className="mt-1 ps-6 text-xs leading-relaxed text-ink/75">{validSuggestion.reason}</p>
+                          <p className="mt-1 ps-6 text-xs leading-relaxed text-ink/80">{validSuggestion.reason}</p>
                         ) : null}
                         {validSuggestion.urgency ? (
                           <div className="mt-2 flex flex-wrap items-center gap-2 ps-6">
                             <UrgencyBadge urgency={validSuggestion.urgency} />
-                            <span className="text-[11px] font-semibold text-muted">
+                            <span className="text-[11px] font-bold text-muted">
                               {fmt(dict.report.triageUrgency, { urgency: dict.urgency[validSuggestion.urgency] })}
                             </span>
                           </div>
@@ -731,7 +694,7 @@ export function ReportForm({
                               setType(validSuggestion.suggested_type);
                               setSuggestionDismissed(true);
                             }}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-teal px-3.5 text-xs font-bold text-white transition hover:bg-teal-dark"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-teal px-3.5 text-xs font-bold text-white transition-colors hover:bg-teal-dark"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {dict.report.triageUse}
@@ -739,7 +702,7 @@ export function ReportForm({
                           <button
                             type="button"
                             onClick={() => setSuggestionDismissed(true)}
-                            className="inline-flex min-h-10 items-center rounded-full border border-line bg-card px-3.5 text-xs font-bold text-ink transition hover:border-teal"
+                            className="inline-flex min-h-10 items-center rounded-md border border-line-strong bg-card px-3.5 text-xs font-bold text-ink transition-colors hover:border-navy"
                           >
                             {dict.report.triageDismiss}
                           </button>
@@ -750,7 +713,7 @@ export function ReportForm({
                     <button
                       type="button"
                       onClick={removePhoto}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-bold text-ink transition hover:border-danger hover:text-danger"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-card px-3.5 text-xs font-bold text-ink transition-colors hover:border-danger hover:text-danger"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       {dict.report.photoRemove}
@@ -766,14 +729,38 @@ export function ReportForm({
                 {photoError}
               </p>
             ) : null}
-            <p className={`mt-3 text-xs ${missingPhoto ? "font-semibold text-amber-strong" : "text-muted"}`}>
+            <p className={`mt-3 text-xs ${missingPhoto ? "font-bold text-amber-strong" : "text-muted"}`}>
               {missingPhoto ? dict.report.photoRequired : dict.report.noPhotoHint}
             </p>
+          </div>
+
+          <div className="border-t border-line pt-4">
+            <label htmlFor="report-note" className="block text-sm font-bold text-ink">
+              {dict.report.noteLabel}
+            </label>
+            <textarea
+              id="report-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={280}
+              rows={3}
+              placeholder={dict.report.notePlaceholder}
+              className="field mt-1.5 resize-y"
+            />
+            <div className="mt-1.5 flex items-start justify-between gap-3 text-xs text-muted">
+              <p className="flex items-start gap-1.5">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {dict.report.notePrivacy}
+              </p>
+              <span className="shrink-0 font-bold tabular-nums" dir="ltr">
+                {fmt(dict.report.noteCounter, { n: note.length })}
+              </span>
+            </div>
           </div>
         </section>
 
         {error ? (
-          <div role="alert" className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger-soft p-3.5 text-sm font-semibold text-danger">
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger/35 bg-danger-soft p-3.5 text-sm font-bold text-danger">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>{error}</p>
           </div>
@@ -782,7 +769,7 @@ export function ReportForm({
         <button
           type="submit"
           disabled={submitDisabled}
-          className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-teal px-6 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-md bg-teal px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-teal-dark disabled:cursor-not-allowed disabled:opacity-55"
         >
           {submitting ? (
             <>
