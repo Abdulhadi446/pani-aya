@@ -1,0 +1,25 @@
+# Dependencies / build
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment — never commit real secrets
+.env
+.env.*
+!.env.example
+
+# Vercel / Supabase local
+.vercel
+.supabase/
+
+# Logs / editor / OS
+*.log
+npm-debug.log*
+.DS_Store
+.idea/
+.vscode/
+*.swp
