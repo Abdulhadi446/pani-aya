@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMapType, Marker, LayerGroup } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useDict } from "@/components/dictionary-provider";
-import { SEASONAL_HOTSPOTS } from "@/lib/areas";
 import { fmt } from "@/lib/dictionary";
 import { shortAgo } from "@/lib/dates";
 import { publicStatus, type AreaSummary, type PublicReport, type PublicStatus, type ReportType, type UrgencyLevel } from "@/lib/types";
@@ -12,9 +11,10 @@ import { publicStatus, type AreaSummary, type PublicReport, type PublicStatus, t
 export type LeafletMapProps = {
   areas: AreaSummary[];
   reports: PublicReport[];
-  seasonal: boolean;
   focusReportId: string | null;
   focusNonce: number;
+  radarTileUrl?: string | null;
+  radarOn?: boolean;
 };
 
 const SVG = {
@@ -35,16 +35,16 @@ const TYPE_SVG: Record<ReportType, string> = {
 };
 
 const STATUS_BADGE: Record<PublicStatus, { bg: string; fg: string; border: string }> = {
-  new: { bg: "#e8f1f4", fg: "#0b5563", border: "rgba(11,85,99,.28)" },
-  in_progress: { bg: "#fcefd6", fg: "#9a4f05", border: "rgba(185,106,8,.3)" },
-  fixed: { bg: "#e4f3ea", fg: "#1c7449", border: "rgba(28,116,73,.3)" },
+  new: { bg: "#eff6ff", fg: "#1e3a8a", border: "rgba(30,58,138,.28)" },
+  in_progress: { bg: "#fef3c7", fg: "#854d0e", border: "rgba(161,98,7,.35)" },
+  fixed: { bg: "#dcfce7", fg: "#15803d", border: "rgba(21,128,61,.32)" },
 };
 
 const URGENCY_STYLE: Record<UrgencyLevel, { bg: string; fg: string; border: string }> = {
-  low: { bg: "#f6f2e8", fg: "#4f616a", border: "#dcd4c4" },
-  medium: { bg: "#fcefd6", fg: "#9a4f05", border: "rgba(185,106,8,.3)" },
-  high: { bg: "#f6e7dc", fg: "#8f4318", border: "rgba(143,67,24,.32)" },
-  critical: { bg: "#fbe4e4", fg: "#a62424", border: "rgba(166,36,36,.32)" },
+  low: { bg: "#f1f5f9", fg: "#475569", border: "#cbd5e1" },
+  medium: { bg: "#fef3c7", fg: "#854d0e", border: "rgba(161,98,7,.35)" },
+  high: { bg: "#ffedd5", fg: "#9a3412", border: "rgba(154,52,18,.32)" },
+  critical: { bg: "#fee2e2", fg: "#dc2626", border: "rgba(220,38,38,.32)" },
 };
 
 function escapeHtml(s: string): string {
@@ -62,10 +62,11 @@ function hashString(s: string): number {
   return Math.abs(h);
 }
 
-export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce }: LeafletMapProps) {
+export function LeafletMap({ areas, reports, focusReportId, focusNonce, radarTileUrl = null, radarOn = false }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMapType | null>(null);
   const layerRef = useRef<LayerGroup | null>(null);
+  const radarLayerRef = useRef<import('leaflet').TileLayer | null>(null);
   const reportMarkersRef = useRef<Map<string, Marker>>(new Map());
   const [ready, setReady] = useState(false);
   const { lang, dict, rtl } = useDict();
@@ -99,6 +100,7 @@ export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce
     return () => {
       cancelled = true;
       setReady(false);
+      radarLayerRef.current = null;
       layerRef.current = null;
       markers.clear();
       mapRef.current = null;
@@ -143,7 +145,7 @@ export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce
 
       const openLink = (slug: string) => {
         const href = `/areas/${encodeURIComponent(slug)}`;
-        return `<a href="${href}" style="display:flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;border-radius:10px;background:#0b5563;color:#fff;font-weight:700;font-size:13px;text-decoration:none;padding:0 12px">${escapeHtml(dict.map.popupOpen)}</a>`;
+        return `<a href="${href}" style="display:flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;border-radius:6px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;text-decoration:none;padding:0 12px">${escapeHtml(dict.map.popupOpen)}</a>`;
       };
 
       // Every report gets a pin. Colour = public status, icon = report type.
@@ -179,22 +181,22 @@ export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce
         const urgencyLine = r.ai_urgency
           ? (() => {
               const u = URGENCY_STYLE[r.ai_urgency];
-              return `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:${u.bg};color:${u.fg};border:1px solid ${u.border}">${escapeHtml(dict.urgency.label)}: ${escapeHtml(dict.urgency[r.ai_urgency])}</div>`;
+              return `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;background:${u.bg};color:${u.fg};border:1px solid ${u.border}">${escapeHtml(dict.urgency.label)}: ${escapeHtml(dict.urgency[r.ai_urgency])}</div>`;
             })()
           : "";
         const popup = `
-          <div style="min-width:200px">
+          <div style="min-width:205px">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span style="display:inline-flex;align-items:center;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;background:${badge.bg};color:${badge.fg};border:1px solid ${badge.border}">${escapeHtml(statusLabel)}</span>
-              <span style="display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:#f6f2e8;color:#0e2430;border:1px solid #dcd4c4">${escapeHtml(typeText)}</span>
-              ${r.is_demo ? `<span style="font-size:10px;font-weight:700;border:1px dashed #8a979d;border-radius:999px;padding:1px 6px;color:#4f616a">${escapeHtml(dict.common.demo)}</span>` : ""}
+              <span style="display:inline-flex;align-items:center;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;background:${badge.bg};color:${badge.fg};border:1px solid ${badge.border}">${escapeHtml(statusLabel)}</span>
+              <span style="display:inline-flex;align-items:center;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1">${escapeHtml(typeText)}</span>
+              ${r.is_demo ? `<span style="font-size:10px;font-weight:700;border:1px dashed #94a3b8;border-radius:3px;padding:1px 6px;color:#475569">${escapeHtml(dict.common.demo)}</span>` : ""}
             </div>
-            <div style="font-size:15px;font-weight:800;color:#0e2430;margin-top:7px">${escapeHtml(name)}</div>
-            <div style="font-size:11px;color:#4f616a;margin-top:1px">${escapeHtml(altName)}</div>
-            ${r.note ? `<div style="font-size:12px;color:#0e2430;margin-top:7px;line-height:1.5">${escapeHtml(r.note.slice(0, 140))}${r.note.length > 140 ? "…" : ""}</div>` : ""}
+            <div style="font-size:15px;font-weight:700;color:#020617;margin-top:8px">${escapeHtml(name)}</div>
+            <div style="font-size:12px;color:#475569;margin-top:1px">${escapeHtml(altName)}</div>
+            ${r.note ? `<div style="font-size:12px;color:#0f172a;margin-top:7px;line-height:1.5">${escapeHtml(r.note.slice(0, 140))}${r.note.length > 140 ? "…" : ""}</div>` : ""}
             ${urgencyLine}
-            <div style="font-size:11px;color:#4f616a;margin-top:6px">${escapeHtml(shortAgo(r.created_at, lang))}${confirmationsLine ? ` · ${escapeHtml(confirmationsLine)}` : ""}</div>
-            <div style="font-size:10px;color:#7b8a91;margin-top:6px">${escapeHtml(dict.common.demoLong)}</div>
+            <div style="font-size:11px;color:#475569;margin-top:6px">${escapeHtml(shortAgo(r.created_at, lang))}${confirmationsLine ? ` · ${escapeHtml(confirmationsLine)}` : ""}</div>
+            <div style="font-size:10px;color:#64748b;margin-top:6px">${escapeHtml(dict.common.demoLong)}</div>
             ${openLink(r.area_slug)}
           </div>`;
         const marker = L.marker([lat, lng], makeIcon(34, cls, TYPE_SVG[r.type], z))
@@ -203,29 +205,35 @@ export function LeafletMap({ areas, reports, seasonal, focusReportId, focusNonce
         reportMarkersRef.current.set(r.id, marker);
       }
 
-      // Seasonal demo hotspot layer — clearly labelled and separate.
-      if (seasonal) {
-        for (const h of SEASONAL_HOTSPOTS) {
-          const name = lang === "ur" ? h.name_ur : h.name_en;
-          const note = lang === "ur" ? h.note_ur : h.note_en;
-          const popup = `
-            <div style="min-width:190px">
-              <span style="display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:#e3eefb;color:#1f62a8;border:1px dashed #1f62a8">${escapeHtml(dict.map.seasonalPopupTitle)}</span>
-              <div style="font-size:14px;font-weight:800;color:#0e2430;margin-top:6px">${escapeHtml(name)}</div>
-              <div style="font-size:12px;color:#4f616a;margin-top:4px;line-height:1.5">${escapeHtml(note)}</div>
-              <div style="font-size:10px;color:#7b8a91;margin-top:6px">${escapeHtml(dict.map.seasonalNote)}</div>
-            </div>`;
-          L.marker([h.lat, h.lng], makeIcon(32, "map-pin--seasonal", SVG.cloud, 50))
-            .addTo(layer)
-            .bindPopup(popupEl(popup), { maxWidth: 270, minWidth: 200 });
-        }
-      }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [ready, areas, reports, seasonal, lang, rtl, dict]);
+  }, [ready, areas, reports, lang, rtl, dict]);
+
+  // Real rain radar overlay (RainViewer, public). Clearly labelled in UI.
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    (async () => {
+      const L = await import("leaflet");
+      const map = mapRef.current;
+      if (cancelled || !map) return;
+      if (radarLayerRef.current) {
+        map.removeLayer(radarLayerRef.current);
+        radarLayerRef.current = null;
+      }
+      if (radarOn && radarTileUrl) {
+        radarLayerRef.current = L.tileLayer(radarTileUrl, {
+          opacity: 0.55,
+          zIndex: 300,
+          attribution: '&copy; <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noreferrer">RainViewer</a>',
+        }).addTo(map);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [ready, radarTileUrl, radarOn]);
 
   // Fly to a selected report pin when requested from the side list.
   useEffect(() => {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, CloudRain, Filter, Info, MapPin } from "lucide-react";
+import { ArrowRight, CloudRain, Filter, MapPin } from "lucide-react";
 import {
   DemoBadge,
   PublicStatusBadge,
@@ -61,10 +61,35 @@ export function MapExplorer({
   const [reports, setReports] = useState<PublicReport[]>(initialReports);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | ReportType>("all");
-  const [seasonal, setSeasonal] = useState(true);
   const [focusReportId, setFocusReportId] = useState<string | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
+  const [radarOn, setRadarOn] = useState(false);
+  const [radarTileUrl, setRadarTileUrl] = useState<string | null>(null);
+  const [radarTime, setRadarTime] = useState<number | null>(null);
   const mapCardRef = useRef<HTMLDivElement | null>(null);
+
+  // Real rain radar frames (RainViewer public API). Optional overlay with provenance.
+  useEffect(() => {
+    let stopped = false;
+    const load = async () => {
+      try {
+        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as { host?: string; radar?: { past?: Array<{ time: number; path: string }> } };
+        const frames = json.radar?.past ?? [];
+        const last = frames[frames.length - 1];
+        if (!stopped && json.host && last?.path) {
+          setRadarTileUrl(`${json.host}${last.path}/256/{z}/{x}/{y}/2/1_1.png`);
+          setRadarTime(last.time);
+        }
+      } catch {
+        // keep overlay unavailable
+      }
+    };
+    void load();
+    const id = window.setInterval(load, 300000);
+    return () => { stopped = true; window.clearInterval(id); };
+  }, []);
 
   // Soft auto-refresh so admin updates appear without a full reload.
   useEffect(() => {
@@ -112,12 +137,12 @@ export function MapExplorer({
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{dict.map.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{dict.map.title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">{dict.map.subtitle}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber/40 bg-amber-soft/60 px-3 py-1 text-xs font-bold text-amber-strong">
+        <span className="inline-flex items-center gap-1.5 rounded-sm border border-dashed border-amber/50 bg-amber-soft/70 px-3 py-1 text-xs font-bold text-amber-strong">
           {dict.common.demoLong}
         </span>
       </div>
@@ -127,7 +152,7 @@ export function MapExplorer({
           <div
             id="map-card"
             ref={mapCardRef}
-            className="scroll-mt-24 overflow-hidden rounded-3xl border border-line bg-card shadow-[0_16px_44px_-28px_rgba(14,36,48,0.4)]"
+            className="scroll-mt-24 overflow-hidden rounded-xl border border-line-strong bg-card"
           >
             {/* Controls */}
             <div className="space-y-3 border-b border-line bg-card p-3 sm:p-4">
@@ -145,16 +170,16 @@ export function MapExplorer({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setStatusFilter(f.key)}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition ${
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 text-sm font-bold transition-colors ${
                         active
-                          ? "border-teal bg-teal text-white shadow-sm"
-                          : "border-line bg-paper/70 text-ink/80 hover:border-teal/50 hover:text-teal"
+                          ? "border-navy bg-navy text-white"
+                          : "border-line-strong bg-paper text-ink hover:border-navy hover:bg-navy-soft"
                       }`}
                     >
                       {dict.map.statusFilters[f.labelKey]}
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
-                          active ? "bg-white/20 text-white" : "bg-teal-soft text-teal"
+                        className={`rounded-sm px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                          active ? "bg-white/20 text-white" : "bg-card text-navy"
                         }`}
                       >
                         {count}
@@ -165,14 +190,14 @@ export function MapExplorer({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper/60 px-3 text-sm font-semibold text-ink">
+                <label className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-paper px-3 text-sm font-bold text-ink">
                   <Filter className="h-4 w-4 text-teal" aria-hidden="true" />
                   <span className="sr-only">{dict.map.typeFilterLabel}</span>
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value as "all" | ReportType)}
                     aria-label={dict.map.typeFilterLabel}
-                    className="min-h-9 bg-transparent text-sm font-semibold text-ink outline-none"
+                    className="min-h-9 bg-transparent text-sm font-bold text-ink outline-none"
                   >
                     <option value="all">{dict.map.typeAll}</option>
                     {REPORT_TYPES.map((t) => (
@@ -183,15 +208,17 @@ export function MapExplorer({
                   </select>
                 </label>
 
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-line bg-paper/60 px-3 text-sm font-semibold text-ink">
+
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line-strong bg-paper px-3 text-sm font-bold text-ink">
                   <input
                     type="checkbox"
-                    checked={seasonal}
-                    onChange={(e) => setSeasonal(e.target.checked)}
+                    checked={radarOn}
+                    onChange={(e) => setRadarOn(e.target.checked)}
+                    disabled={!radarTileUrl}
                     className="h-4 w-4 accent-[var(--flood)]"
                   />
                   <CloudRain className="h-4 w-4 text-flood" aria-hidden="true" />
-                  {dict.map.seasonalToggle}
+                  {dict.map.radarToggle}
                 </label>
 
                 <span className="ms-auto inline-flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -209,9 +236,10 @@ export function MapExplorer({
               <DynamicLeafletMap
                 areas={areas}
                 reports={visible}
-                seasonal={seasonal}
                 focusReportId={focusReportId}
                 focusNonce={focusNonce}
+                radarTileUrl={radarTileUrl}
+                radarOn={radarOn}
               />
             </div>
 
@@ -222,10 +250,7 @@ export function MapExplorer({
               <LegendSwatch className="bg-amber-strong" label={dict.map.legendInProgress} />
               <LegendSwatch className="bg-green" label={dict.map.legendFixed} />
               <span className="inline-flex items-center gap-1.5 text-muted">{dict.map.legendTypes}</span>
-              <LegendSwatch
-                className="border-2 border-dashed border-flood bg-flood-soft"
-                label={dict.map.legendSeasonal}
-              />
+
             </div>
           </div>
 
@@ -234,21 +259,26 @@ export function MapExplorer({
             <span>{dict.map.heatHint}</span>
           </div>
 
-          {seasonal ? (
-            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-dashed border-flood/40 bg-flood-soft/50 p-3 text-xs leading-relaxed text-flood">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>{dict.map.seasonalNote}</p>
+          {radarOn && radarTileUrl ? (
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-flood/35 bg-flood-soft/55 p-3 text-xs leading-relaxed text-flood">
+              <CloudRain className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                {dict.map.radarNote}
+                {radarTime ? ` ${fmt(dict.map.radarUpdated, { time: new Date(radarTime * 1000).toLocaleTimeString() })}` : ""}
+              </p>
             </div>
           ) : null}
+
+
         </div>
 
         {/* Report list */}
         <aside className="min-w-0 space-y-4">
-          <div className="rounded-3xl border border-line bg-card shadow-[0_1px_0_rgba(14,36,48,0.04)]">
-            <div className="border-b border-line px-4 py-3.5">
+          <div className="overflow-hidden rounded-xl border border-line-strong bg-card">
+            <div className="border-b border-line bg-navy-soft/60 px-4 py-3.5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-extrabold tracking-tight text-ink">{dict.map.reportsHeading}</h2>
-                <span className="rounded-full bg-teal-soft px-2.5 py-1 text-xs font-extrabold text-teal">
+                <h2 className="text-lg font-bold tracking-tight text-ink">{dict.map.reportsHeading}</h2>
+                <span className="rounded-sm bg-navy px-2 py-0.5 text-xs font-bold tabular-nums text-white">
                   {visible.length}
                 </span>
               </div>
@@ -309,7 +339,7 @@ export function MapExplorer({
                         <button
                           type="button"
                           onClick={() => focusReport(r.id)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal/30 bg-teal-soft px-3 text-xs font-bold text-teal transition hover:border-teal"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line-strong bg-paper px-3 text-xs font-bold text-navy transition-colors hover:border-navy hover:bg-navy-soft"
                         >
                           <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           {dict.nav.map}

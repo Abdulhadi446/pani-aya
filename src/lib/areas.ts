@@ -28,59 +28,7 @@ export const AREA_SEEDS: AreaSeed[] = [
   { slug: "city-railway-colony", name_en: "City Railway Colony", name_ur: "سٹی ریلوے کالونی", lat: 24.853, lng: 67.001 },
 ];
 
-export type SeasonalHotspot = {
-  id: string;
-  name_en: string;
-  name_ur: string;
-  lat: number;
-  lng: number;
-  note_en: string;
-  note_ur: string;
-};
 
-/**
- * Seasonal demo overlay only. These are NOT live flood reports and not
- * current conditions; they illustrate known waterlogging locations from
- * KMC's monsoon report (off-season in December).
- */
-export const SEASONAL_HOTSPOTS: SeasonalHotspot[] = [
-  {
-    id: "hotspot-nursery",
-    name_en: "Nursery (seasonal demo)",
-    name_ur: "نرسری (موسمی ڈیمو)",
-    lat: 24.872,
-    lng: 67.064,
-    note_en: "Known monsoon waterlogging point — demo illustration, not a live report.",
-    note_ur: "بارش کے موسم میں پانی جمع ہونے کا معروف مقام — ڈیمو مثال، لائیو رپورٹ نہیں۔",
-  },
-  {
-    id: "hotspot-nipa",
-    name_en: "NIPA Chowrangi (seasonal demo)",
-    name_ur: "نیپا چورنگی (موسمی ڈیمو)",
-    lat: 24.913,
-    lng: 67.093,
-    note_en: "Known monsoon waterlogging point — demo illustration, not a live report.",
-    note_ur: "بارش کے موسم میں پانی جمع ہونے کا معروف مقام — ڈیمو مثال، لائیو رپورٹ نہیں۔",
-  },
-  {
-    id: "hotspot-karsaz",
-    name_en: "Karsaz (seasonal demo)",
-    name_ur: "کارساز (موسمی ڈیمو)",
-    lat: 24.874,
-    lng: 67.086,
-    note_en: "Known monsoon waterlogging point — demo illustration, not a live report.",
-    note_ur: "بارش کے موسم میں پانی جمع ہونے کا معروف مقام — ڈیمو مثال، لائیو رپورٹ نہیں۔",
-  },
-  {
-    id: "hotspot-cheel",
-    name_en: "Cheel Chowk, Lyari (seasonal demo)",
-    name_ur: "چیل چوک، لیاری (موسمی ڈیمو)",
-    lat: 24.866,
-    lng: 66.997,
-    note_en: "Known monsoon waterlogging point — demo illustration, not a live report.",
-    note_ur: "بارش کے موسم میں پانی جمع ہونے کا معروف مقام — ڈیمو مثال، لائیو رپورٹ نہیں۔",
-  },
-];
 
 export function areaName(
   area: { name_en: string; name_ur: string },
