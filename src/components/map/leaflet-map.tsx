@@ -228,9 +228,11 @@ export function LeafletMap({ areas, reports, focusReportId, focusNonce, radarTil
         radarLayerRef.current = L.tileLayer(radarTileUrl, {
           opacity: 0.55,
           zIndex: 300,
-          maxNativeZoom: 10,
+          tileSize: 256,
+          maxNativeZoom: 7,
           maxZoom: 17,
           minZoom: 0,
+          errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',
           attribution: '&copy; <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noreferrer">RainViewer</a>',
         }).addTo(map);
       }
