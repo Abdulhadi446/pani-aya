@@ -309,6 +309,15 @@ export function ReportForm({
       return;
     }
     if (triageState === "checking" || suggestionPending) return;
+    if (validSuggestion && validSuggestion.suggested_type !== type && validSuggestion.confidence >= 0.5) {
+      setError(
+        fmt(dict.report.photoMismatch, {
+          selected: dict.typeShort[type],
+          suggested: dict.typeShort[validSuggestion.suggested_type as keyof typeof dict.typeShort] ?? validSuggestion.suggested_type,
+        }),
+      );
+      return;
+    }
 
     const fd = new FormData();
     fd.append("device_id", deviceId);
