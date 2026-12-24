@@ -22,11 +22,11 @@ const EMPTY_QUEUE: TankerQueuePayload = {
 };
 
 export default async function TankerPage() {
-  let areas: Array<{ slug: string; name_en: string; name_ur: string }> = [];
+  let areas: Array<{ slug: string; name_en: string; name_ur: string; lat: number; lng: number }> = [];
   let initialQueue: TankerQueuePayload = EMPTY_QUEUE;
   try {
     const [rows, queue] = await Promise.all([getAllAreas(), getTankerQueue(null)]);
-    areas = rows.map((a) => ({ slug: a.slug, name_en: a.name_en, name_ur: a.name_ur }));
+    areas = rows.map((a) => ({ slug: a.slug, name_en: a.name_en, name_ur: a.name_ur, lat: a.lat, lng: a.lng }));
     initialQueue = queue;
   } catch {
     console.error("[tanker] failed to load tanker page data");

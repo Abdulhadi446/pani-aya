@@ -25,7 +25,7 @@ import { UrgencyBadge } from "@/components/badges";
 import { useDict } from "@/components/dictionary-provider";
 import { PinMap } from "@/components/map/pin-map";
 import type { LatLng } from "@/components/map/pin-leaflet";
-import { areaName } from "@/lib/areas";
+import { areaName, nearestArea } from "@/lib/areas";
 import { fmt } from "@/lib/dictionary";
 import { shortAgo } from "@/lib/dates";
 import { buildAreaShareText, whatsappUrl } from "@/lib/share";
@@ -171,14 +171,28 @@ export function ReportForm({
             `/api/areas/resolve?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
             { cache: "no-store" },
           );
-          if (!res.ok) throw new Error("resolve failed");
-          const json = (await res.json()) as {
+          let json: {
             area: { slug: string; name_en: string; name_ur: string };
             source: string;
             distance_km: number | null;
             lat: number;
             lng: number;
-          };
+          } | null = null;
+          if (res.ok) {
+            json = (await res.json()) as typeof json;
+          } else {
+            const local = nearestArea(lat, lng, areas);
+            if (local) {
+              json = {
+                area: { slug: local.area.slug, name_en: local.area.name_en, name_ur: local.area.name_ur },
+                source: "nearest",
+                distance_km: Number(local.distanceKm.toFixed(2)),
+                lat,
+                lng,
+              };
+            }
+          }
+          if (!json?.area?.slug) throw new Error("resolve failed");
           const slug = json.area.slug;
           const areaLabel = lang === "ur" ? json.area.name_ur : json.area.name_en;
           setAreaSlug(slug);

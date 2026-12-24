@@ -6,9 +6,10 @@ import { DemoBadge } from "@/components/badges";
 import { useDict } from "@/components/dictionary-provider";
 import { useDeviceId } from "@/lib/client/device";
 import { fmt } from "@/lib/dictionary";
+import { nearestArea } from "@/lib/areas";
 import type { PublicTankerRequest, TankerQueuePayload, TankerStatus } from "@/lib/types";
 
-type TankerArea = { slug: string; name_en: string; name_ur: string };
+type TankerArea = { slug: string; name_en: string; name_ur: string; lat: number; lng: number };
 
 const STATUS_STYLE: Record<TankerStatus, { icon: string; pill: string; Icon: typeof Clock }> = {
   queued: { icon: "bg-teal-soft text-teal", pill: "border-teal/25 bg-teal-soft text-teal", Icon: Clock },
@@ -51,9 +52,14 @@ export function TankerView({ areas, initialQueue }: { areas: TankerArea[]; initi
           const lng = pos.coords.longitude;
           const res = await fetch(`/api/areas/resolve?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { cache: "no-store" });
           const json = (await res.json().catch(() => null)) as { area?: { slug: string; name_en: string; name_ur: string } } | null;
-          if (json?.area?.slug) {
-            setAreaSlug(json.area.slug);
-            setLocatedLabel(lang === "ur" ? json.area.name_ur : json.area.name_en);
+          let found = json?.area?.slug ? json.area : null;
+          if (!found) {
+            const local = nearestArea(lat, lng, areas);
+            if (local) found = { slug: local.area.slug, name_en: local.area.name_en, name_ur: local.area.name_ur };
+          }
+          if (found) {
+            setAreaSlug(found.slug);
+            setLocatedLabel(lang === "ur" ? found.name_ur : found.name_en);
           } else {
             setError(dict.report.locationError);
           }
